@@ -44,6 +44,15 @@ class _CustomEntrypointModel(_UniformDtypeModel):
         pass
 
 
+class _UndeclaredEntrypointModel(nn.Module):
+    # Encoders taken straight from transformers cannot inherit the default
+    # BaseDiT and TextEncoder provide, so they never declare the attribute.
+    param_names_mapping = {}
+
+    def post_load_weights(self) -> None:
+        pass
+
+
 class TestFSDPMixedPrecisionPolicy(unittest.TestCase):
     def _load_and_capture_policy(
         self,
@@ -150,6 +159,11 @@ class TestFSDPEntrypointRegistration(unittest.TestCase):
 
     def test_model_without_entry_points_registers_nothing(self):
         _, register = self._load_and_capture_registrations(_UniformDtypeModel)
+
+        register.assert_not_called()
+
+    def test_model_without_declared_entry_points_registers_nothing(self):
+        _, register = self._load_and_capture_registrations(_UndeclaredEntrypointModel)
 
         register.assert_not_called()
 
